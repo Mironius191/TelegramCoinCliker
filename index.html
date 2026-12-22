@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Монетный тап</title>
+<meta name="claude:search" content="Простая игра-кликер на русском. Игрок нажимает на большую монету, копит очки и покупает улучшения тапа и автодохода. Тёмно-синий или светло-голубой фон и золотая монета.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root{color-scheme:light;--bg:#e8f0ff;--fg:#14213d;--card:#fff;--gold:#ffc62e;--edge:#b97d00;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#14213d;--fg:#f1f5ff;--card:#22345c}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#14213d;--fg:#f1f5ff;--card:#22345c}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:system-ui,sans-serif;text-align:center;user-select:none}
+main{max-width:420px;margin:auto;padding:24px 16px}
+#score{font-size:3.5rem;font-weight:800}
+#coin{width:min(60vw,240px);aspect-ratio:1;border-radius:50%;border:12px solid var(--edge);background:var(--gold);color:var(--edge);font-size:6rem;font-weight:900;margin:24px 0;cursor:pointer;touch-action:manipulation}
+#coin:active{transform:scale(.94)}
+.up{display:flex;justify-content:space-between;width:100%;margin-top:10px;padding:16px;border:0;border-radius:14px;background:var(--card);color:var(--fg);font-size:1rem;cursor:pointer}
+.up:disabled{opacity:.5}
+body{min-height:100vh;background:linear-gradient(var(--bg),color-mix(in srgb,var(--bg),#4f86d9 40%)) fixed}
+#snow{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
+#coin{border:10px solid #e09a00;background:radial-gradient(circle at 32% 28%,#fff6c2,#ffd23f 40%,#f2a900);color:#8a5a00;text-shadow:0 2px 0 #fff3b0;box-shadow:inset 0 0 0 6px #ffe27a,0 10px 0 #9a6700,0 0 50px #ffc62e88;transition:transform .08s,box-shadow .08s}
+#coin:active{transform:translateY(8px) scale(.97);box-shadow:inset 0 0 0 6px #ffe27a,0 2px 0 #9a6700,0 0 70px #ffc62ecc}
+#score{text-shadow:0 4px 12px #0003}
+.up{box-shadow:0 4px 0 #0003;border:1px solid #8fb8ff66}
+.up b{color:#d18b00}
+#secret{position:fixed;top:env(safe-area-inset-top,0px);left:50%;transform:translateX(-50%);width:72px;height:36px;opacity:0;border:0;z-index:3}
+#msg,#panel{position:fixed;left:16px;right:16px;max-width:388px;margin:auto;padding:16px;border-radius:14px;background:var(--card);box-shadow:0 8px 30px #0006}
+#msg{top:44px;z-index:4;overflow-wrap:anywhere}
+#panel{top:90px;z-index:5;max-height:75vh;overflow:auto}
+#panel input,#panel textarea,#panel button{box-sizing:border-box;width:100%;margin-top:8px;padding:12px;font:inherit;border-radius:10px;border:1px solid #888;user-select:text}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<canvas id="snow" aria-hidden="true"></canvas>
+<button id="secret" aria-label="Админ"></button>
+<div id="msg" hidden></div>
+<div id="panel" hidden>
+<div id="login"><input id="pass" type="password" placeholder="Пароль"><button id="enter">Войти</button></div>
+<div id="admin" hidden><a href="https://github.com/Mironius191/TelegramCoinCliker/edit/main/message.txt" target="_blank" rel="noopener">Изменить сообщение для всех</a></div>
+<div id="status"></div>
+<button id="close">Закрыть</button>
+</div>
+<main>
+<div id="score">0</div>
+<div id="info"></div>
+<button id="coin" aria-label="Нажать на монету">₽</button>
+<button class="up" id="tap"></button>
+<button class="up" id="auto"></button>
+</main>
+<script>
+let s={n:0,t:1,a:0};
+try{Object.assign(s,JSON.parse(localStorage.getItem('clicker')))}catch(e){}
+try{Telegram.WebApp.ready();Telegram.WebApp.expand()}catch(e){}
+const $=id=>document.getElementById(id);
+const tapCost=()=>25*s.t*s.t, autoCost=()=>50*(s.a+1)*(s.a+1);
+function draw(){
+  $('score').textContent=s.n.toLocaleString('ru');
+  $('info').textContent=`За тап: ${s.t}, в секунду: ${s.a}`;
+  $('tap').innerHTML=`<span>Сильнее тап (+1)</span><b>${tapCost()}</b>`;
+  $('auto').innerHTML=`<span>Автодоход (+1 в секунду)</span><b>${autoCost()}</b>`;
+  $('tap').disabled=s.n<tapCost();
+  $('auto').disabled=s.n<autoCost();
+  try{localStorage.setItem('clicker',JSON.stringify(s))}catch(e){}
+}
+$('coin').onclick=()=>{s.n+=s.t;try{Telegram.WebApp.HapticFeedback.impactOccurred('light')}catch(e){}draw()};
+$('tap').onclick=()=>{if(s.n>=tapCost()){s.n-=tapCost();s.t++;draw()}};
+$('auto').onclick=()=>{if(s.n>=autoCost()){s.n-=autoCost();s.a++;draw()}};
+setInterval(()=>{if(s.a){s.n+=s.a;draw()}},1000);
+draw();
+const c=$('snow'),g=c.getContext('2d');
+const flakes=Array.from({length:110},()=>({x:Math.random(),y:Math.random(),r:1+Math.random()*3,p:Math.random()*6}));
+function snow(t){
+  if(c.width!==innerWidth||c.height!==innerHeight){c.width=innerWidth;c.height=innerHeight}
+  g.clearRect(0,0,c.width,c.height);
+  g.fillStyle='#fff';g.shadowColor='#5b8fd6';g.shadowBlur=4;
+  for(const f of flakes){
+    f.y=(f.y+f.r*.0006)%1;
+    g.beginPath();g.arc(f.x*c.width+Math.sin(t/900+f.p)*12,f.y*c.height,f.r,0,7);g.fill();
+  }
+  requestAnimationFrame(snow);
+}
+requestAnimationFrame(snow);
+</script>
+<script>
+const HASH='e94c21e1cb5c647afde69663297a7b498519290bf7c9670efbaddea08792b191';
+$('secret').onclick=()=>$('panel').hidden=false;
+$('close').onclick=()=>$('panel').hidden=true;
+$('enter').onclick=async()=>{
+  const d=await crypto.subtle.digest('SHA-256',new TextEncoder().encode($('pass').value));
+  const ok=[...new Uint8Array(d)].map(b=>b.toString(16).padStart(2,'0')).join('')===HASH;
+  $('status').textContent=ok?'':'Неверный пароль';
+  if(ok){$('login').hidden=true;$('admin').hidden=false}
+};
+let last='',timer;
+async function check(){
+  try{
+    const r=await fetch('message.txt?t='+Date.now(),{cache:'no-store'});
+    if(!r.ok)return;
+    const t=(await r.text()).trim().slice(0,200);
+    if(t===last)return;
+    last=t;$('msg').textContent=t;$('msg').hidden=!t;
+    clearTimeout(timer);timer=setTimeout(()=>$('msg').hidden=true,8000);
+  }catch(e){}
+}
+check();setInterval(check,30000);
+</script>
+</body>
+</html>
